@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>이동 중… | 프라임에셋 144본부</title>
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;color:#202124;
+    font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+    -webkit-text-size-adjust:100%;}
+  .wrap{max-width:420px;margin:0 auto;padding:96px 24px 48px;text-align:center;}
+  .spinner{width:34px;height:34px;margin:0 auto 22px;border:3px solid #e3e8f0;border-top-color:#1a5fd0;
+    border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  p{margin:0 0 10px;font-size:16px;line-height:1.6;}
+  .sub{margin:0 0 26px;font-size:13px;color:#7a808a;}
+  a.btn{display:inline-block;padding:14px 34px;background:#1a5fd0;color:#fff;border-radius:10px;
+    text-decoration:none;font-size:16px;font-weight:700;}
+  a.btn[hidden]{display:none;}
+  .err{display:none;color:#b3261e;font-weight:600;}
+  .err.on{display:block;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="spinner" id="spinner" aria-hidden="true"></div>
+  <p id="msg">기사로 이동하고 있습니다…</p>
+  <p class="sub" id="sub">잠시 후 자동으로 이동하지 않으면 아래 버튼을 눌러 주세요.</p>
+  <p class="err" id="err">주소가 올바르지 않아 이동할 수 없습니다.<br>소식지의 링크를 다시 눌러 주세요.</p>
+  <a class="btn" id="manualLink" rel="noreferrer noopener" hidden>바로 열기</a>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  var EXEC = 'https://script.google.com/macros/s/AKfycbwT5plWjkyosc2pvBjoEK-5IzZosrXZx76JW4DWwxDA4GIs52JB-TeW0stWhssfau6a/exec';
+  var DELAY_MS = 400;
+
+  function param(name) {
+    try { return new URLSearchParams(window.location.search).get(name) || ''; }
+    catch (e) { return ''; }
+  }
+
+  function cleanTo(raw) {
+    if (!raw) return '';
+    var s = String(raw).trim();
+    if (!/^https?:\/\//i.test(s)) return '';
+    try {
+      var parsed = new URL(s);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+      return parsed.href;
+    } catch (e) { return ''; }
+  }
+
+  function trackerUrl(u, g, k, to) {
+    var q = new URLSearchParams();
+    q.set('u', u); q.set('g', g); q.set('k', k); q.set('to', to);
+    return EXEC + '?' + q.toString();
+  }
+
+  var sent = false;
+  function pingFallback(url) {
+    try { var img = new Image(); img.src = url; } catch (e) {}
+  }
+
+  function beacon(url) {
+    if (sent) return;
+    sent = true;
+    var ok = false;
+    try {
+      if (typeof fetch === 'function') {
+        ok = true;
+        fetch(url, { mode: 'no-cors', keepalive: true, cache: 'no-store' })
+          .catch(function () { pingFallback(url); });
+      }
+    } catch (e) { ok = false; }
+    if (!ok) pingFallback(url);
+  }
+
+  var rawTo = param('to');
+  var to = cleanTo(rawTo);
+  var msg = document.getElementById('msg');
+  var sub = document.getElementById('sub');
+  var err = document.getElementById('err');
+  var link = document.getElementById('manualLink');
+  var spinner = document.getElementById('spinner');
+
+  if (!to) {
+    spinner.style.display = 'none';
+    msg.style.display = 'none';
+    sub.style.display = 'none';
+    err.className = 'err on';
+    return;
+  }
+
+  var u = param('u');
+  var g = param('g');
+  var k = param('k');
+
+  link.href = to;
+  link.hidden = false;
+
+  beacon(trackerUrl(u, g, k, to));
+
+  var go = function () { window.location.replace(to); };
+  setTimeout(go, DELAY_MS);
+
+  // Manual fallback also stops a second redirect timer.
+  link.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    go();
+  });
+})();
+</script>
+</body>
+</html>
